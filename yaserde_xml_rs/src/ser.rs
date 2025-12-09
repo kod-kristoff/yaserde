@@ -6,6 +6,7 @@ use std::io::{Cursor, Write};
 use std::str;
 use xml::writer::XmlEvent;
 use xml::{EmitterConfig, EventWriter};
+use yaserde::ser::YaSerializer;
 
 /// Serialize XML into a plain String with no formatting (EmitterConfig).
 pub fn to_string<T: YaSerialize>(model: &T) -> Result<String, String> {
@@ -92,16 +93,8 @@ impl<W: Write> Serializer<W> {
     self.writer.into_inner()
   }
 
-  pub fn skip_start_end(&self) -> bool {
-    self.skip_start_end
-  }
-
   pub fn set_skip_start_end(&mut self, state: bool) {
     self.skip_start_end = state;
-  }
-
-  pub fn get_start_event_name(&self) -> Option<String> {
-    self.start_event_name.clone()
   }
 
   pub fn set_start_event_name(&mut self, name: Option<String>) {
@@ -129,5 +122,40 @@ impl Default for Config {
       write_document_declaration: true,
       indent_string: None,
     }
+  }
+}
+
+impl<W> YaSerializer for Serializer<W>
+where
+  W: Write,
+{
+  type Ok = ();
+  type Error = String;
+  fn get_start_event_name(&self) -> Option<String> {
+    self.start_event_name.clone()
+  }
+
+  fn skip_start_end(&self) -> bool {
+    self.skip_start_end
+  }
+
+  fn write_as_text(&mut self, text: &str) -> Result<(), String> {
+    self
+      .writer
+      .write(XmlEvent::characters(text))
+      .map_err(|e| e.to_string())?;
+    Ok(())
+  }
+  fn write_start(&mut self, name: &str) -> Result<(), String> {
+    self
+      .writer
+      .write(xml::writer::XmlEvent::start_element(name.as_str()))
+      .map_err(|_e| format!("Start element {name:?} write failed"))
+  }
+  fn write_end(&mut self, name: &str) -> Result<(), String> {
+    self
+      .writer
+      .write(xml::writer::XmlEvent::end_element())
+      .map_err(|_e| format!("End element {name:?} write failed"))
   }
 }

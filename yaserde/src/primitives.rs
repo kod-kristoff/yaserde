@@ -1,42 +1,40 @@
-use std::{io::Read, io::Write};
-
 use crate::{de, ser};
 
-pub fn serialize_primitives<S, W: Write>(
+pub fn serialize_primitives<S, YS>(
   self_bypass: &S,
   default_name: &str,
-  writer: &mut ser::Serializer<W>,
+  writer: &mut YS,
   serialize_function: impl FnOnce(&S) -> String,
-) -> Result<(), String> {
+) -> Result<(), String>
+where
+  YS: ser::YaSerializer,
+{
   let name = writer
     .get_start_event_name()
     .unwrap_or_else(|| default_name.to_string());
 
   if !writer.skip_start_end() {
-    writer
-      .write(xml::writer::XmlEvent::start_element(name.as_str()))
-      .map_err(|_e| format!("Start element {name:?} write failed"))?;
+    writer.write_start(&name)?;
   }
 
   writer
-    .write(xml::writer::XmlEvent::characters(
-      serialize_function(self_bypass).as_str(),
-    ))
+    .write_as_text(serialize_function(self_bypass).as_str())
     .map_err(|_e| format!("Element value {name:?} write failed"))?;
 
   if !writer.skip_start_end() {
-    writer
-      .write(xml::writer::XmlEvent::end_element())
-      .map_err(|_e| format!("End element {name:?} write failed"))?;
+    writer.write_end(&name)?;
   }
 
   Ok(())
 }
 
-pub fn deserialize_primitives<S, R: Read>(
-  reader: &mut de::Deserializer<R>,
+pub fn deserialize_primitives<'de, S, YD>(
+  reader: &mut YD,
   deserialize_function: impl FnOnce(&str) -> Result<S, String>,
-) -> Result<S, String> {
+) -> Result<S, String>
+where
+  YD: de::YaDeserializer<'de>,
+{
   if let Ok(xml::reader::XmlEvent::StartElement { .. }) = reader.peek() {
     reader.next_event()?;
   } else {

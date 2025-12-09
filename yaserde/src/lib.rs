@@ -89,111 +89,40 @@ extern crate yaserde_derive;
 pub use yaserde_derive::*;
 
 use std::io::{Read, Write};
-use xml::writer::XmlEvent;
+// use xml::writer::XmlEvent;
 
 pub mod de;
 pub mod primitives;
 pub mod ser;
 
-/// A **data structure** that can be deserialized from any data format supported by YaSerDe.
-pub trait YaDeserialize: Sized {
-  fn deserialize<R: Read>(reader: &mut de::Deserializer<R>) -> Result<Self, String>;
-}
-
-/// A **data structure** that can be serialized into any data format supported by YaSerDe.
-pub trait YaSerialize: Sized {
-  fn serialize<W: Write>(&self, writer: &mut ser::Serializer<W>) -> Result<(), String>;
-
-  fn serialize_attributes(
-    &self,
-    attributes: Vec<xml::attribute::OwnedAttribute>,
-    namespace: xml::namespace::Namespace,
-  ) -> Result<
-    (
-      Vec<xml::attribute::OwnedAttribute>,
-      xml::namespace::Namespace,
-    ),
-    String,
-  >;
-}
-
-/// A **visitor** that can be implemented to retrieve information from source file.
-pub trait Visitor<'de>: Sized {
-  /// The value produced by this visitor.
-  type Value;
-
-  fn visit_bool(self, v: &str) -> Result<Self::Value, String> {
-    Err(format!("Unexpected bool {:?}", v))
-  }
-
-  fn visit_i8(self, v: &str) -> Result<Self::Value, String> {
-    Err(format!("Unexpected i8 {:?}", v))
-  }
-
-  fn visit_u8(self, v: &str) -> Result<Self::Value, String> {
-    Err(format!("Unexpected u8 {:?}", v))
-  }
-
-  fn visit_i16(self, v: &str) -> Result<Self::Value, String> {
-    Err(format!("Unexpected i16 {:?}", v))
-  }
-
-  fn visit_u16(self, v: &str) -> Result<Self::Value, String> {
-    Err(format!("Unexpected u16 {:?}", v))
-  }
-
-  fn visit_i32(self, v: &str) -> Result<Self::Value, String> {
-    Err(format!("Unexpected i32 {:?}", v))
-  }
-
-  fn visit_u32(self, v: &str) -> Result<Self::Value, String> {
-    Err(format!("Unexpected u32 {:?}", v))
-  }
-
-  fn visit_i64(self, v: &str) -> Result<Self::Value, String> {
-    Err(format!("Unexpected i64 {:?}", v))
-  }
-
-  fn visit_u64(self, v: &str) -> Result<Self::Value, String> {
-    Err(format!("Unexpected u64 {:?}", v))
-  }
-
-  fn visit_f32(self, v: &str) -> Result<Self::Value, String> {
-    Err(format!("Unexpected f32 {:?}", v))
-  }
-
-  fn visit_f64(self, v: &str) -> Result<Self::Value, String> {
-    Err(format!("Unexpected f64 {:?}", v))
-  }
-
-  fn visit_str(self, v: &str) -> Result<Self::Value, String> {
-    Err(format!("Unexpected str {:?}", v))
-  }
-}
+pub use crate::de::YaDeserialize;
+pub use crate::ser::YaSerialize;
 
 macro_rules! serialize_type {
   ($type:ty) => {
     impl YaSerialize for $type {
-      fn serialize<W: Write>(&self, writer: &mut ser::Serializer<W>) -> Result<(), String> {
+      fn serialize<S>(&self, writer: &mut S) -> Result<(), String>
+      where
+        S: ser::YaSerializer,
+      {
         let content = format!("{}", self);
-        let event = XmlEvent::characters(&content);
-        let _ret = writer.write(event);
-        Ok(())
+        // let event = XmlEvent::characters(&content);
+        writer.write_as_text(&content)
       }
 
-      fn serialize_attributes(
-        &self,
-        attributes: Vec<xml::attribute::OwnedAttribute>,
-        namespace: xml::namespace::Namespace,
-      ) -> Result<
-        (
-          Vec<xml::attribute::OwnedAttribute>,
-          xml::namespace::Namespace,
-        ),
-        String,
-      > {
-        Ok((attributes, namespace))
-      }
+      //   fn serialize_attributes(
+      //     &self,
+      //     attributes: Vec<xml::attribute::OwnedAttribute>,
+      //     namespace: xml::namespace::Namespace,
+      //   ) -> Result<
+      //     (
+      //       Vec<xml::attribute::OwnedAttribute>,
+      //       xml::namespace::Namespace,
+      //     ),
+      //     String,
+      //   > {
+      //     Ok((attributes, namespace))
+      //   }
     }
   };
 }
@@ -216,9 +145,9 @@ serialize_type!(i64);
 serialize_type!(f32);
 serialize_type!(f64);
 
-/// Re-export for use in yaserde_derive
-#[doc(hidden)]
-pub use xml as __xml;
+// / Re-export for use in yaserde_derive
+// #[doc(hidden)]
+// pub use xml as __xml;
 
 /// Re-export for use in yaserde_derive
 #[doc(hidden)]
