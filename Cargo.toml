@@ -1,6 +1,7 @@
 [workspace]
 members = [
+  "examples",
   "yaserde",
   "yaserde_derive",
-  "examples",
+  "yaserde_quick_xml",
 ]
