@@ -170,7 +170,7 @@ macro_rules! __derive_trace {
 #[test]
 fn default_visitor() {
   struct Test;
-  impl<'de> Visitor<'de> for Test {
+  impl<'de> de::Visitor<'de> for Test {
     type Value = u8;
   }
 

@@ -5,6 +5,7 @@ use crate::YaDeserialize;
 use std::io::Read;
 use xml::name::OwnedName;
 use xml::reader::{EventReader, ParserConfig, XmlEvent};
+use yaserde::de::YaDeserializer;
 
 pub fn from_str<T: YaDeserialize>(s: &str) -> Result<T, String> {
   from_reader(s.as_bytes())
@@ -128,6 +129,27 @@ impl<R: Read> Deserializer<R> {
       }
     } else {
       Err(format!("Unexpected token </{}>", start_name.local_name))
+    }
+  }
+}
+
+impl<'de, R> YaDeserializer<'de> for Deserializer<R>
+where
+  R: Read,
+{
+  fn deserialize_as_elem<V>(&mut self, visitor: V) -> Result<V::Value, String>
+  where
+    V: yaserde::de::Visitor<'de>,
+  {
+    if let Ok(xml::reader::XmlEvent::StartElement { .. }) = self.reader.peek() {
+      self.reader.next_event()?;
+    } else {
+      return Err("Start element not found".to_string());
+    }
+    if let Ok(xml::reader::XmlEvent::Characters(ref text)) = self.reader.peek() {
+      visitor.visit_text(Some(text))
+    } else {
+      visitor.visit_text(None)
     }
   }
 }

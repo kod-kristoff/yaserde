@@ -5,11 +5,18 @@ pub trait YaDeserialize<'de>: Sized {
     D: YaDeserializer<'de>;
 }
 
-pub trait YaDeserializer<'de>: Sized {}
+pub trait YaDeserializer<'de>: Sized {
+  fn deserialize_as_elem<V>(&mut self, visitor: V) -> Result<V::Value, String>
+  where
+    V: Visitor<'de>;
+}
+
 /// A **visitor** that can be implemented to retrieve information from source file.
 pub trait Visitor<'de>: Sized {
   /// The value produced by this visitor.
   type Value;
+
+  fn visit_text(self, text: Option<&str>) -> Result<Self::Value, String>;
 
   fn visit_bool(self, v: &str) -> Result<Self::Value, String> {
     Err(format!("Unexpected bool {:?}", v))

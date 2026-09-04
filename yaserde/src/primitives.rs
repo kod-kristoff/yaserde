@@ -1,3 +1,5 @@
+use std::marker::PhantomData;
+
 use crate::{de, ser};
 
 pub fn serialize_primitives<S, YS>(
@@ -35,15 +37,27 @@ pub fn deserialize_primitives<'de, S, YD>(
 where
   YD: de::YaDeserializer<'de>,
 {
-  if let Ok(xml::reader::XmlEvent::StartElement { .. }) = reader.peek() {
-    reader.next_event()?;
-  } else {
-    return Err("Start element not found".to_string());
+  struct SVisitor<S, F> {
+    deserialize_function: F,
+    _s: PhantomData<S>,
   }
 
-  if let Ok(xml::reader::XmlEvent::Characters(ref text)) = reader.peek() {
-    deserialize_function(text)
-  } else {
-    deserialize_function("")
+  impl<'de, S, F> de::Visitor<'de> for SVisitor<S, F>
+  where
+    F: FnOnce(&str) -> Result<S, String>,
+  {
+    type Value = S;
+
+    fn visit_text(self, text: Option<&str>) -> Result<Self::Value, String> {
+      if let Some(text) = text {
+        (self.deserialize_function)(text)
+      } else {
+        (self.deserialize_function)("")
+      }
+    }
   }
+  reader.deserialize_as_elem(SVisitor {
+    deserialize_function,
+    _s: PhantomData,
+  })
 }
